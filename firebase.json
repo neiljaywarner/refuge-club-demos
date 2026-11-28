@@ -1,0 +1,6 @@
+{
+  "hosting": [
+    { "site": "refuge-runclub-demo", "public": "runclub/build/web", "ignore": ["firebase.json", "**/.*"], "rewrites": [{ "source": "**", "destination": "/index.html" }] },
+    { "site": "refuge-golfclub-demo", "public": "golfclub/build/web", "ignore": ["firebase.json", "**/.*"], "rewrites": [{ "source": "**", "destination": "/index.html" }] }
+  ]
+}
