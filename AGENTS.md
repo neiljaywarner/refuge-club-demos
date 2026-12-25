@@ -7,4 +7,4 @@
    - Use expression bodies (`=>`) for single-expression `build()` methods, getters, and helpers.
    - Use Dart 3.10+ dot shorthands (such as `.start`, `.all(16)`, `.circular(12)`, `.bold`, `.zero`) wherever the static context type allows.
    - When adding persistent form controllers or ephemeral state during `refuge_core` migration, prefer `HookWidget` (`useState`, `useTextEditingController`) over verbose `StatefulWidget` boilerplate; keep zero-state presentation widgets as concise `StatelessWidget` with `=>`.
-4. **Verification:** Format (`dart format --language-version=3.11`), analyze (`dart analyze --fatal-infos`), and run `flutter test` on both `runclub/` and `golfclub/` before merging.
+4. **Verification:** Format (`dart format --language-version=3.11 --output=none --set-exit-if-changed .`), analyze (`dart analyze --fatal-infos`), and run `flutter test` inside both `runclub/` and `golfclub/` before merging.
