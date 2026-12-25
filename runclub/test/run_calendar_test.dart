@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:runclub_demo/main.dart';
+import 'package:runclub_demo/refuge_bridge_footer.dart';
 import 'package:runclub_demo/run_calendar.dart';
 
 void main() {
@@ -37,8 +38,6 @@ void main() {
     test(
       'preserves CT wall-clock hour when rolling 7 days across spring-forward',
       () {
-        // Saturday Mar 7, 2026 at 08:00 CT (14:00 UTC) is after the 07:00 CT Long Run.
-        // Next Saturday Mar 14, 2026 is in CDT, so 07:00 CT must be 12:00 UTC (not 13:00 UTC).
         final next = nextChicagoOccurrenceUtc(
           weekday: DateTime.saturday,
           hour: 7,
@@ -49,22 +48,22 @@ void main() {
       },
     );
 
-    test('preserves CT wall-clock hour when rolling 7 days across fall-back', () {
-      // Saturday Oct 31, 2026 at 08:00 CDT (13:00 UTC) is after the 07:00 CT Long Run.
-      // Next Saturday Nov 7, 2026 is in CST, so 07:00 CT must be 13:00 UTC (not 12:00 UTC).
-      final next = nextChicagoOccurrenceUtc(
-        weekday: DateTime.saturday,
-        hour: 7,
-        minute: 0,
-        nowUtc: DateTime.utc(2026, 10, 31, 13, 0),
-      );
-      expect(next, DateTime.utc(2026, 11, 7, 13, 0));
-    });
+    test(
+      'preserves CT wall-clock hour when rolling 7 days across fall-back',
+      () {
+        final next = nextChicagoOccurrenceUtc(
+          weekday: DateTime.saturday,
+          hour: 7,
+          minute: 0,
+          nowUtc: DateTime.utc(2026, 10, 31, 13, 0),
+        );
+        expect(next, DateTime.utc(2026, 11, 7, 13, 0));
+      },
+    );
 
     test(
       'returns same day when run is still ahead and rolls +7 days at exact start',
       () {
-        // Thursday Jul 9, 2026 at 17:30 CDT (22:30 UTC) -> 18:00 CDT (23:00 UTC) same day.
         expect(
           nextChicagoOccurrenceUtc(
             weekday: DateTime.thursday,
@@ -74,7 +73,6 @@ void main() {
           ),
           DateTime.utc(2026, 7, 9, 23, 0),
         );
-        // Exact start time 18:00 CDT (23:00 UTC) -> next Thursday Jul 16, 2026 23:00 UTC.
         expect(
           nextChicagoOccurrenceUtc(
             weekday: DateTime.thursday,
@@ -160,7 +158,7 @@ void main() {
     });
   });
 
-  group('SchedulePage Add to calendar UI', () {
+  group('SchedulePage Add to calendar & Part of Refuge footer UI', () {
     testWidgets(
       'each run card exposes Google Calendar and .ics actions while keeping DemoBanner copy',
       (tester) async {
@@ -224,6 +222,73 @@ void main() {
           downloadedFiles.single.$2,
           contains('SUMMARY:Track Tuesday (Lakeside Run Club demo)'),
         );
+      },
+    );
+
+    testWidgets(
+      'renders Part of Refuge footer on 400px mobile without overflow, honest Soon copy, and calendar privacy note (#2, #7)',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final openedLinks = <String>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SchedulePage(
+              onOpenUrl: (url) {
+                openedLinks.add(url);
+                return true;
+              },
+            ),
+          ),
+        );
+
+        final footer = find.byKey(const ValueKey('refuge_bridge_footer'));
+        await tester.scrollUntilVisible(footer, 300);
+        await tester.pumpAndSettle();
+
+        expect(footer, findsOneWidget);
+        expect(
+          find.textContaining(
+            'This is one feature of Refuge, a home for clubs, ministries and groups.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('In this demo:'), findsOneWidget);
+        expect(find.text('Soon:'), findsOneWidget);
+        expect(find.text('Messages/DMs, events, group video.'), findsOneWidget);
+        expect(
+          find.textContaining('RSVPs stay on this screen only.'),
+          findsAtLeastNWidgets(1),
+        );
+        expect(
+          find.textContaining('Exporting to Google Calendar opens Google'),
+          findsOneWidget,
+        );
+        expect(find.textContaining(r'$49'), findsNothing);
+
+        final demoLink = find.byKey(
+          const ValueKey('bridge_community_demo_link'),
+        );
+        await tester.ensureVisible(demoLink);
+        await tester.tap(demoLink);
+        await tester.pumpAndSettle();
+
+        final aboutLink = find.byKey(
+          const ValueKey('bridge_about_refuge_link'),
+        );
+        await tester.ensureVisible(aboutLink);
+        await tester.tap(aboutLink);
+        await tester.pumpAndSettle();
+
+        expect(openedLinks, [
+          RefugeBridgeFooter.communityDemoUrl,
+          RefugeBridgeFooter.aboutRefugeUrl,
+        ]);
+        expect(tester.takeException(), isNull);
       },
     );
   });

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'calendar_actions_stub.dart'
     if (dart.library.js_interop) 'calendar_actions_web.dart'
     as calendar_actions;
+import 'refuge_bridge_footer.dart';
 import 'run_calendar.dart';
 
 void main() => runApp(const RunClubApp());
@@ -84,12 +85,14 @@ class SchedulePage extends StatefulWidget {
     this.now,
     this.onOpenGoogleCalendar,
     this.onDownloadIcs,
+    this.onOpenUrl,
   });
 
   final DateTime Function()? now;
   final bool Function(String url)? onOpenGoogleCalendar;
   final bool Function({required String filename, required String icsContent})?
   onDownloadIcs;
+  final bool Function(String url)? onOpenUrl;
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -141,7 +144,7 @@ class _SchedulePageState extends State<SchedulePage> {
         backgroundColor: cs.primaryContainer,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const .all(16),
         children: [
           const DemoBanner(),
           const SizedBox(height: 12),
@@ -156,16 +159,16 @@ class _SchedulePageState extends State<SchedulePage> {
           for (final run in runs)
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const .all(16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: .start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: .start,
                       children: [
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: .start,
                             children: [
                               Text(
                                 '${run.day} ${run.time}: ${run.title}',
@@ -186,7 +189,7 @@ class _SchedulePageState extends State<SchedulePage> {
                               value: _CalendarChoice.google,
                               child: ListTile(
                                 dense: true,
-                                contentPadding: EdgeInsets.zero,
+                                contentPadding: .zero,
                                 leading: Icon(Icons.open_in_new),
                                 title: Text('Google Calendar'),
                               ),
@@ -195,7 +198,7 @@ class _SchedulePageState extends State<SchedulePage> {
                               value: _CalendarChoice.ics,
                               child: ListTile(
                                 dense: true,
-                                contentPadding: EdgeInsets.zero,
+                                contentPadding: .zero,
                                 leading: Icon(Icons.download),
                                 title: Text('Download .ics file'),
                               ),
@@ -207,7 +210,7 @@ class _SchedulePageState extends State<SchedulePage> {
                     const SizedBox(height: 8),
                     for (final g in run.groups)
                       ListTile(
-                        contentPadding: EdgeInsets.zero,
+                        contentPadding: .zero,
                         leading: const Icon(Icons.directions_run),
                         title: Text('${g.name} (${g.pace})'),
                         subtitle: Text('${g.going} going'),
@@ -227,9 +230,12 @@ class _SchedulePageState extends State<SchedulePage> {
               ),
             ),
           const SizedBox(height: 16),
-          const Text(
-            'A Refuge demo. Nothing you tap here is saved or sent.',
-            textAlign: TextAlign.center,
+          RefugeBridgeFooter(
+            inThisDemo:
+                'Weekly group runs, pace-group RSVPs, and calendar export.',
+            privacyNote:
+                'RSVPs stay on this screen only. Exporting to Google Calendar opens Google with event details; .ics downloads a file to your device.',
+            onOpenUrl: widget.onOpenUrl ?? calendar_actions.openExternalUrl,
           ),
         ],
       ),
@@ -241,14 +247,14 @@ class DemoBanner extends StatelessWidget {
   const DemoBanner({super.key});
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
+    padding: const .all(12),
     decoration: BoxDecoration(
       color: const Color(0xFFFFF3C4),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: .circular(8),
     ),
     child: const Text(
       'Demo, fake data. Lakeside Run Club is made up, and RSVPs stay on this screen only.',
-      style: TextStyle(fontWeight: FontWeight.bold),
+      style: TextStyle(fontWeight: .bold),
     ),
   );
 }
