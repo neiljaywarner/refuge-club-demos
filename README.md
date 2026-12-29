@@ -1,25 +1,27 @@
-# refuge-club-demos
+# Refuge Club Demos
 
-Two tiny **demo** web apps for [Refuge](https://salesdemo.refugesite.com), each showing one club feature. **Demo, fake data**: all clubs and names are made up, and nothing is saved or sent (state lives only on the screen).
+This repository holds legacy demo applications for the Refuge project. The `master` branch contains fake data and is awaiting a full hosting cutover.
 
-| App | Feature | Live |
-| --- | --- | --- |
-| [`runclub/`](runclub/) | Weekly group-run schedule with pace groups and RSVP | <https://refuge-runclub-demo.web.app> |
-| [`golfclub/`](golfclub/) | Tee-time sign-up sheet (four players per time) | <https://refuge-golfclub-demo.web.app> |
+**Important:** Active development uses `refuge_core` and `refuge_ui` inside `neiljaywarner/refuge-demo`.
 
-## Run / build
+## Live Demos
 
-```bash
-cd runclub   # or golfclub
-flutter run -d chrome
-flutter build web --release
-```
+| App | URL |
+| --- | --- |
+| Run Club | https://refuge-runclub-demo.web.app |
+| Golf Club | https://refuge-golfclub-demo.web.app |
 
-## Deploy (Firebase Hosting)
+## Canonical Code
 
-```bash
-(cd runclub && flutter build web --release) && (cd golfclub && flutter build web --release)
-firebase deploy --only hosting
-```
+- [Run Club](https://github.com/neiljaywarner/refuge-demo/tree/main/apps/runclub)
+- [Golf Club](https://github.com/neiljaywarner/refuge-demo/tree/main/apps/golfclub)
+
+## Build & Deploy Cutover (from `refuge-demo`)
+
+1. `cd apps/runclub && flutter build web --release`
+2. `cd apps/golfclub && flutter build web --release`
+3. `firebase deploy --only hosting`
+
+New contributions should go to `neiljaywarner/refuge-demo` instead of this `master` branch.
 
 License: MIT.
