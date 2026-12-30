@@ -11,6 +11,7 @@ void main() => runApp(const GolfClubApp());
 
 class GolfClubApp extends StatelessWidget {
   const GolfClubApp({super.key});
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Cedar Hollow Golf Club (demo)',
@@ -29,8 +30,8 @@ class TeeTime {
   final List<String> players; // max 4
 }
 
-// Fake data only.
-final teeTimes = <TeeTime>[
+/// Returns a fresh mutable list of sample tee times for each mounted screen.
+List<TeeTime> buildInitialTeeTimes() => [
   TeeTime('7:30 AM', ['Sam R.', 'Dana K.', 'Lee M.', 'Pat O.']),
   TeeTime('7:40 AM', ['Chris B.', 'Alex T.']),
   TeeTime('7:50 AM', ['Jordan P.']),
@@ -38,6 +39,9 @@ final teeTimes = <TeeTime>[
   TeeTime('8:10 AM', ['Morgan W.', 'Riley S.', 'Casey D.']),
   TeeTime('8:20 AM', []),
 ];
+
+/// Fresh copy of the sample tee times (avoids shared mutable global state).
+List<TeeTime> get teeTimes => buildInitialTeeTimes();
 
 class TeeSheetPage extends StatefulWidget {
   const TeeSheetPage({super.key, this.onOpenUrl});
@@ -49,73 +53,163 @@ class TeeSheetPage extends StatefulWidget {
 }
 
 class _TeeSheetPageState extends State<TeeSheetPage> {
-  static const me = 'You';
+  static const _me = 'You';
+  late final List<TeeTime> _teeTimes = buildInitialTeeTimes();
 
-  void _toggle(TeeTime t) => setState(() {
-    if (t.players.contains(me)) {
-      t.players.remove(me);
-    } else {
-      for (final o in teeTimes) {
-        o.players.remove(me);
+  void _toggle(TeeTime slot) => setState(() {
+    if (slot.players.contains(_me)) {
+      slot.players.remove(_me);
+    } else if (slot.players.length < 4) {
+      for (final other in _teeTimes) {
+        other.players.remove(_me);
       }
-      t.players.add(me);
+      slot.players.add(_me);
     }
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Cedar Hollow Golf Club'),
         backgroundColor: cs.primaryContainer,
       ),
-      body: ListView(
-        padding: const .all(16),
-        children: [
-          const DemoBanner(),
-          const SizedBox(height: 12),
-          Text(
-            'Saturday men\'s and women\'s league tee sheet',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const Text(
-            'Up to four players per tee time. Tap "Sign up" to grab a spot; tap again to give it back.',
-          ),
-          const SizedBox(height: 12),
-          for (final t in teeTimes)
-            Card(
-              child: ListTile(
-                leading: CircleAvatar(child: Text('${t.players.length}/4')),
-                title: Text(
-                  t.time,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                subtitle: Text(
-                  t.players.isEmpty ? 'Open' : t.players.join(', '),
-                ),
-                trailing: t.players.contains(me)
-                    ? FilledButton.icon(
-                        onPressed: () => _toggle(t),
-                        icon: const Icon(Icons.check),
-                        label: const Text('Signed up'),
-                      )
-                    : t.players.length >= 4
-                    ? const Text('Full')
-                    : OutlinedButton(
-                        onPressed: () => _toggle(t),
-                        child: const Text('Sign up'),
-                      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: const .all(16),
+            children: [
+              const DemoBanner(),
+              const SizedBox(height: 16),
+              Text(
+                "Saturday men's and women's league tee sheet",
+                style: textTheme.headlineSmall,
               ),
-            ),
-          const SizedBox(height: 16),
-          RefugeBridgeFooter(
-            inThisDemo: 'Weekly tee-time sheet (four players per tee time).',
-            privacyNote:
-                'Sign-ups stay on this screen only — nothing you tap here is saved or sent.',
-            onOpenUrl: widget.onOpenUrl ?? external_link.openExternalUrl,
+              const SizedBox(height: 4),
+              const Text(
+                'Up to four players per tee time. Tap "Sign up" to grab a spot; tap again to give it back.',
+              ),
+              const SizedBox(height: 12),
+              for (final slot in _teeTimes)
+                _TeeTimeCard(
+                  slot: slot,
+                  isSignedUp: slot.players.contains(_me),
+                  onToggle: () => _toggle(slot),
+                ),
+              const SizedBox(height: 16),
+              RefugeBridgeFooter(
+                inThisDemo:
+                    'Weekly tee-time sheet (four players per tee time).',
+                privacyNote:
+                    'Sign-ups stay on this screen only — nothing you tap here is saved or sent.',
+                onOpenUrl: widget.onOpenUrl ?? external_link.openExternalUrl,
+              ),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TeeTimeCard extends StatelessWidget {
+  const _TeeTimeCard({
+    required this.slot,
+    required this.isSignedUp,
+    required this.onToggle,
+  });
+
+  final TeeTime slot;
+  final bool isSignedUp;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final isFull = slot.players.length >= 4 && !isSignedUp;
+    return Semantics(
+      container: true,
+      label:
+          '${slot.time}, ${slot.players.length} of 4 players${isFull ? ', full' : ''}',
+      child: Card(
+        elevation: 0,
+        color: isSignedUp ? cs.primaryContainer.withValues(alpha: 0.45) : null,
+        shape: RoundedRectangleBorder(
+          borderRadius: .circular(12),
+          side: BorderSide(color: isSignedUp ? cs.primary : cs.outlineVariant),
+        ),
+        child: Padding(
+          padding: const .all(14),
+          child: Wrap(
+            alignment: .spaceBetween,
+            crossAxisAlignment: .center,
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              Row(
+                mainAxisSize: .min,
+                children: [
+                  CircleAvatar(
+                    backgroundColor: isFull
+                        ? cs.surfaceContainerHighest
+                        : cs.primaryContainer,
+                    foregroundColor: isFull
+                        ? cs.onSurfaceVariant
+                        : cs.onPrimaryContainer,
+                    child: Text('${slot.players.length}/4'),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: .start,
+                      children: [
+                        Text(slot.time, style: textTheme.titleMedium),
+                        Text(
+                          slot.players.isEmpty
+                              ? 'Open'
+                              : slot.players.join(', '),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (isSignedUp)
+                FilledButton.icon(
+                  onPressed: onToggle,
+                  icon: const Icon(Icons.check),
+                  label: const Text('Signed up'),
+                )
+              else if (isFull)
+                Container(
+                  padding: const .symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: cs.errorContainer,
+                    borderRadius: .circular(999),
+                  ),
+                  child: Text(
+                    'Full',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: cs.onErrorContainer,
+                      fontWeight: .w700,
+                    ),
+                  ),
+                )
+              else
+                OutlinedButton(
+                  onPressed: onToggle,
+                  child: const Text('Sign up'),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -123,16 +217,27 @@ class _TeeSheetPageState extends State<TeeSheetPage> {
 
 class DemoBanner extends StatelessWidget {
   const DemoBanner({super.key});
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const .all(12),
     decoration: BoxDecoration(
       color: const Color(0xFFFFF3C4),
-      borderRadius: .circular(8),
+      borderRadius: .circular(10),
+      border: Border.all(color: const Color(0xFFE6C86E)),
     ),
-    child: const Text(
-      'Demo, fake data. Cedar Hollow Golf Club and its members are made up, and sign-ups stay on this screen only.',
-      style: TextStyle(fontWeight: .bold),
+    child: const Row(
+      crossAxisAlignment: .start,
+      children: [
+        Icon(Icons.info_outline_rounded, color: Color(0xFF4A3600), size: 20),
+        SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Demo, fake data. Cedar Hollow Golf Club and its members are made up, and sign-ups stay on this screen only.',
+            style: TextStyle(color: Color(0xFF4A3600), fontWeight: .w600),
+          ),
+        ),
+      ],
     ),
   );
 }
